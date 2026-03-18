@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>OmniTrack 2025 - QG (SECURE)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com">
+</head>
+<body class="bg-[#0f172a] text-slate-200 p-8 font-sans">
+
+    <!-- 🛡️ FASE 1: TELA DE LOGIN (BLINDAGEM) -->
+    <div id="tela-login" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a] p-4">
+        <div class="w-full max-w-md bg-slate-800 p-8 rounded-2xl border border-emerald-500/50 shadow-2xl">
+            <div class="text-center mb-8">
+                <i class="fas fa-shield-alt text-4xl text-emerald-500 mb-4"></i>
+                <h2 class="text-2xl font-black text-emerald-400 italic">ACESSO RESTRITO - QG</h2>
+                <p class="text-slate-400 text-[10px] mt-2 uppercase tracking-widest">Identifique-se, Comandante</p>
+            </div>
+            <input type="password" id="input-senha" class="w-full p-4 bg-slate-900 border border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-emerald-400 font-mono mb-4 text-center" placeholder="SENHA MESTRA">
+            <button onclick="autenticar()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-xl font-bold uppercase tracking-widest transition-all active:scale-95">LIBERAR ACESSO</button>
+            <p class="text-center text-[10px] text-slate-500 mt-6 italic">Acesso para Recrutadores: <span class="text-emerald-500 font-bold">1234</span></p>
+        </div>
+    </div>
+
+    <!-- 📊 FASE 2: DASHBOARD OMNITRACK (HIDDEN ATÉ LOGIN) -->
+    <div id="dashboard" class="hidden max-w-5xl mx-auto bg-slate-800/50 p-8 rounded-2xl border border-slate-700 shadow-2xl backdrop-blur-md">
+        <div class="flex justify-between items-center mb-8 border-b border-emerald-500/30 pb-4">
+            <h1 class="text-3xl font-black text-emerald-400 tracking-tighter italic italic">🛡️ OMNITRACK 2025</h1>
+            <div id="clock" class="text-emerald-500 font-mono font-bold text-xl">00:00:00</div>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Terminal de Comandos -->
+            <div class="space-y-6">
+                <div class="relative">
+                    <span class="absolute top-2 left-4 text-[10px] text-emerald-600 font-bold">TERMINAL DE ORDENS</span>
+                    <textarea id="comando" rows="3" class="w-full pt-8 p-4 bg-slate-900 border border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-emerald-400 font-mono" placeholder="Sargento, autorize a saída..."></textarea>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="enviarOrdem()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-3 rounded-xl font-bold uppercase text-xs tracking-widest shadow-lg transition-all active:scale-95">EXECUTAR</button>
+                    <button onclick="gerarRelatorio()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold uppercase text-xs tracking-widest shadow-lg transition-all active:scale-95">RELATÓRIO IA</button>
+                </div>
+                <div id="status" class="hidden p-4 rounded-xl text-xs font-mono border"></div>
+                <div id="resposta-ia" class="p-6 bg-slate-900 rounded-xl border border-slate-700 min-h-[150px] whitespace-pre-line text-slate-400 italic text-sm border-l-4 border-l-emerald-500">Aguardando ordens no posto de comando...</div>
+            </div>
+
+            <!-- Inventário e Histórico -->
+            <div class="space-y-6">
+                <div class="bg-slate-900/50 rounded-xl border border-slate-700 overflow-hidden">
+                    <h2 class="p-3 bg-slate-700/50 text-[10px] font-black uppercase text-slate-400 tracking-widest">Scanner de Ativos Operacionais</h2>
+                    <table class="w-full text-left text-xs">
+                        <tbody id="tabela-corpo"></tbody>
+                    </table>
+                </div>
+                <div class="bg-slate-900/50 rounded-xl border border-slate-700 overflow-hidden">
+                    <h2 class="p-3 bg-blue-900/30 text-[10px] font-black uppercase text-blue-400 tracking-widest flex items-center gap-2">
+                        <i class="fas fa-history"></i> LOG DE MISSÕES RECENTES
+                    </h2>
+                    <div id="lista-logs" class="p-3 space-y-2 max-h-[150px] overflow-y-auto font-mono text-[10px] text-slate-500"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LÓGICA DE DADOS ---
+        let estoqueSimulado = [
+            { name: "Lanterna Tática LED", quantity: 15, price: 120.00 },
+            { name: "Rádio Comunicador HT", quantity: 8, price: 450.00 },
+            { name: "Capa de Aproximação (EPI)", quantity: 12, price: 1200.00 },
+            { name: "Capacete de Resgate", quantity: 10, price: 350.00 }
+        ];
+
+        let logsSimulados = [];
+
+        // --- RELÓGIO OPERACIONAL ---
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('pt-BR');
+        }, 1000);
+
+        // --- AUTENTICAÇÃO ---
+        function autenticar() {
+            const senha = document.getElementById('input-senha').value;
+            if (senha === "1234") {
+                document.getElementById('tela-login').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                adicionarLog("SISTEMA", "Acesso autorizado ao Comandante.");
+                atualizarInterface();
+            } else {
+                alert("⚠️ SENHA INCORRETA! ACESSO NEGADO.");
+            }
+        }
+
+        // --- ATUALIZAÇÃO DA TELA ---
+        function atualizarInterface() {
+            const tabela = document.getElementById('tabela-corpo');
+            tabela.innerHTML = estoqueSimulado.map(i => `
+                <tr class="border-b border-slate-800 hover:bg-slate-700/20 transition-colors">
+                    <td class="p-3 font-bold text-slate-300">${i.name}</td>
+                    <td class="p-3 text-center text-emerald-400 font-bold">${i.quantity} UN</td>
+                    <td class="p-3 text-right text-slate-500 font-mono">R$ ${(i.price * i.quantity).toLocaleString('pt-BR')}</td>
+                </tr>`).join('');
+
+            const logs = document.getElementById('lista-logs');
+            logs.innerHTML = logsSimulados.map(l => `
+                <div class="border-b border-slate-800 pb-1 flex gap-2">
+                    <span class="text-blue-500">[${l.hora}]</span>
+                    <span class="text-slate-300 font-bold">${l.action}:</span>
+                    <span class="truncate italic text-slate-500">${l.details}</span>
+                </div>`).join('');
+        }
+
+        function adicionarLog(acao, detalhe) {
+            logsSimulados.unshift({ hora: new Date().toLocaleTimeString(), action: acao, details: detalhe });
+        }
+
+        // --- AÇÕES DOS BOTÕES ---
+        function enviarOrdem() {
+            const comando = document.getElementById('comando').value;
+            if(!comando) return alert("Insira uma ordem!");
+
+            const status = document.getElementById('status');
+            status.className = "p-4 rounded-xl mb-4 text-xs bg-blue-900/20 text-blue-400 border border-blue-800 block";
+            status.innerText = "📡 TRANSMITINDO VIA SATÉLITE...";
+            status.classList.remove('hidden');
+
+            setTimeout(() => {
+                adicionarLog("ORDEM", comando);
+                status.className = "p-4 rounded-xl mb-4 text-xs bg-emerald-900/20 text-emerald-400 border border-emerald-800 block";
+                status.innerText = "✅ ORDEM RECEBIDA E LOGISTRADA.";
+                document.getElementById('comando').value = "";
+                atualizarInterface();
+            }, 1200);
+        }
+
+        function gerarRelatorio() {
+            const status = document.getElementById('status');
+            const resposta = document.getElementById('resposta-ia');
+            status.className = "p-4 rounded-xl mb-4 text-xs bg-blue-900/20 text-blue-400 border border-blue-800 block";
+            status.innerText = "🔍 IA ANALISANDO PRONTIDÃO...";
+            status.classList.remove('hidden');
+
+            setTimeout(() => {
+                const totalValor = estoqueSimulado.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+                resposta.innerText = `[RELATÓRIO DE INTELIGÊNCIA]\n\nProntidão do QG: 96%\nPatrimônio Total: R$ ${totalValor.toLocaleString('pt-BR')}\n\nRecomendação: O estoque de Rádios HT está crítico (08 un). Sugiro reposição imediata para garantir a comunicação em campo.`;
+                status.className = "hidden";
+            }, 1800);
+        }
+    </script>
+</body>
+</html>
